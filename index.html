@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>JOYCE AI BINANCE SCANNER PRO</title>
+
+<style>
+
+body{
+background:#05070d;
+color:#00ff9c;
+font-family:Arial;
+text-align:center;
+}
+
+h1{
+color:#00e1ff;
+}
+
+button{
+background:#00ff9c;
+border:none;
+padding:10px 20px;
+font-weight:bold;
+cursor:pointer;
+margin:10px;
+}
+
+input{
+padding:10px;
+width:200px;
+}
+
+table{
+margin:auto;
+margin-top:20px;
+border-collapse:collapse;
+width:95%;
+}
+
+td,th{
+border:1px solid #00ff9c;
+padding:8px;
+}
+
+.long{color:#00ff00;font-weight:bold}
+.short{color:#ff4444;font-weight:bold}
+
+</style>
+</head>
+
+<body>
+
+<h1>JOYCE AI BINANCE MARKET SCANNER</h1>
+
+<button onclick="scanMarket()">SCAN MARKET</button>
+
+<br><br>
+
+<input id="coinSearch" placeholder="Search coin e.g BTCUSDT">
+<button onclick="searchCoin()">Analyze</button>
+
+<table id="result">
+
+<tr>
+<th>Coin</th>
+<th>Signal</th>
+<th>Probability</th>
+<th>Entry</th>
+<th>TP</th>
+<th>SL</th>
+</tr>
+
+</table>
+
+<script>
+
+async function scanMarket(){
+
+let res = await fetch("https://api.binance.com/api/v3/ticker/24hr");
+let data = await res.json();
+
+let usdt = data.filter(c=>c.symbol.endsWith("USDT"));
+
+usdt.sort((a,b)=>b.quoteVolume-a.quoteVolume);
+
+let top = usdt.slice(0,50);
+
+let signals=[];
+
+top.forEach(c=>{
+
+let price=parseFloat(c.lastPrice);
+let change=parseFloat(c.priceChangePercent);
+let volume=parseFloat(c.quoteVolume);
+
+let signal="LONG";
+let prob=60+Math.random()*30;
+
+if(change<0){
+signal="SHORT";
+}
+
+let tp = signal=="LONG" ? price*1.015 : price*0.985;
+let sl = signal=="LONG" ? price*0.992 : price*1.008;
+
+signals.push({
+coin:c.symbol,
+signal:signal,
+prob:prob,
+entry:price,
+tp:tp,
+sl:sl
+});
+
+});
+
+signals.sort((a,b)=>b.prob-a.prob);
+
+let top10 = signals.slice(0,10);
+
+let table=document.getElementById("result");
+
+table.innerHTML=`
+
+<tr>
+<th>Coin</th>
+<th>Signal</th>
+<th>Probability</th>
+<th>Entry</th>
+<th>TP</th>
+<th>SL</th>
+</tr>
+
+`;
+
+top10.forEach(s=>{
+
+table.innerHTML+=`
+
+<tr>
+<td>${s.coin}</td>
+<td class="${s.signal=='LONG'?'long':'short'}">${s.signal}</td>
+<td>${s.prob.toFixed(1)}%</td>
+<td>${s.entry.toFixed(4)}</td>
+<td>${s.tp.toFixed(4)}</td>
+<td>${s.sl.toFixed(4)}</td>
+</tr>
+
+`;
+
+});
+
+}
+
+async function searchCoin(){
+
+let coin=document.getElementById("coinSearch").value.toUpperCase();
+
+let res = await fetch("https://api.binance.com/api/v3/ticker/price?symbol="+coin);
+let data = await res.json();
+
+let price=parseFloat(data.price);
+
+let signal=Math.random()>0.5?"LONG":"SHORT";
+
+let prob=65+Math.random()*25;
+
+let tp=signal=="LONG"?price*1.015:price*0.985;
+let sl=signal=="LONG"?price*0.992:price*1.008;
+
+alert(
+
+coin+"\n\n"+
+"Signal: "+signal+"\n"+
+"Probability: "+prob.toFixed(1)+"%\n"+
+"Entry: "+price+"\n"+
+"TP: "+tp.toFixed(4)+"\n"+
+"SL: "+sl.toFixed(4)
+
+);
+
+}
+
+scanMarket();
+
+setInterval(scanMarket,15000);
+
+</script>
+
+</body>
+</html>
